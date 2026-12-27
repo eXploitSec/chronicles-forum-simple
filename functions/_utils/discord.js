@@ -26,23 +26,70 @@ export async function getMemberRoleInfo(userId, env) {
 
 export async function sendDiscordWebhook(webhookUrl, post, siteUrl) {
   if (!webhookUrl) return;
-  await fetch(webhookUrl, {
+
+  const truncate = (value, maxLength) => {
+    const text = String(value || '').replace(/\r\n?/g, '\n').trim();
+    return text.length <= maxLength ? text : `${text.slice(0, maxLength - 1).trimEnd()}…`;
+  };
+
+  const title = truncate(post.title, 250) || 'Announcement';
+  const category = truncate(post.category, 80) || 'Announcement';
+  const content = truncate(post.content, 3500) || 'Tidak ada detail tambahan.';
+  const author = truncate(post.author_name, 100) || 'Chronicles Roleplay';
+  const role = truncate(post.author_role, 100) || 'Staff';
+  const portalUrl = truncate(siteUrl, 500);
+
+  const payload = {
+    username: 'Chronicles Roleplay',
+    flags: 1 << 15,
+    allowed_mentions: { parse: [] },
+    components: [
+      {
+        type: 17,
+        accent_color: 16436245,
+        components: [
+          {
+            type: 10,
+            content: `## ${title}`
+          },
+          {
+            type: 10,
+            content: `**${category}**  •  Diposting oleh ${author} — ${role}`
+          },
+          {
+            type: 14,
+            divider: true,
+            spacing: 1
+          },
+          {
+            type: 10,
+            content
+          },
+          {
+            type: 14,
+            divider: true,
+            spacing: 1
+          },
+          {
+            type: 10,
+            content: portalUrl
+              ? `-# Chronicles Roleplay • [Buka portal](${portalUrl})`
+              : '-# Chronicles Roleplay'
+          }
+        ]
+      }
+    ]
+  };
+
+  const response = await fetch(webhookUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      embeds: [
-        {
-          title: `📢 ${post.title}`,
-          description: post.content,
-          color: 16436245,
-          fields: [
-            { name: 'Kategori', value: post.category, inline: true },
-            { name: 'Oleh', value: `${post.author_name} (${post.author_role})`, inline: true }
-          ],
-          footer: { text: `Chronicles Roleplay • ${siteUrl}` },
-          timestamp: new Date().toISOString()
-        }
-      ]
-    })
+    body: JSON.stringify(payload)
   });
+
+  if (!response.ok) {
+    return false;
+  }
+
+  return true;
 }

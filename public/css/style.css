@@ -325,7 +325,8 @@ textarea:focus-visible {
 
 .hero h2 {
   margin-top: 15px;
-  font-size: clamp(2.6rem, 6vw, 4.35rem);
+  max-width: 670px;
+  font-size: clamp(2.35rem, 5.2vw, 4rem);
   font-weight: 600;
   letter-spacing: -0.06em;
   line-height: 1.08;
@@ -336,6 +337,7 @@ textarea:focus-visible {
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400;
   font-style: italic;
+  white-space: nowrap;
 }
 
 .hero-copy > p {
@@ -932,6 +934,41 @@ textarea:focus-visible {
   background: #121318;
 }
 
+.update-assistant {
+  margin-top: 2px;
+  padding: 10px 11px;
+  border: 1px solid var(--glass-border);
+  border-left: 2px solid var(--gold-primary);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.assistant-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #d4d4d8;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.assistant-action {
+  border: 0;
+  background: transparent;
+  color: #e6d28e;
+  cursor: pointer;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.update-assistant p {
+  margin-top: 4px;
+  color: var(--text-subtle);
+  font-size: 0.68rem;
+  line-height: 1.55;
+}
+
 .toggle-row {
   min-height: 43px;
   display: flex;
@@ -1003,6 +1040,10 @@ textarea:focus-visible {
     padding: 42px 6px 30px;
   }
 
+  .hero h2 {
+    max-width: 540px;
+  }
+
   .hero-note {
     max-width: none;
     padding: 8px 12px;
@@ -1053,6 +1094,24 @@ textarea:focus-visible {
     font-size: 0.67rem;
   }
 
+  .nav-actions {
+    gap: 8px;
+  }
+
+  .server-pill {
+    width: 100%;
+    justify-content: center;
+  }
+
+  #authArea,
+  .auth-user {
+    width: 100%;
+  }
+
+  .auth-user {
+    justify-content: space-between;
+  }
+
   #authArea .btn-glass {
     min-height: 35px;
     padding: 7px 9px;
@@ -1077,6 +1136,10 @@ textarea:focus-visible {
 
   .hero h2 {
     font-size: clamp(2.55rem, 12vw, 3.2rem);
+  }
+
+  .hero h2 span {
+    white-space: normal;
   }
 
   .filter-group {

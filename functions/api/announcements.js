@@ -77,18 +77,26 @@ export async function onRequestPost({ request, env }) {
     )
     .run();
 
+  let webhookSent = false;
   if (send_webhook && env.DISCORD_WEBHOOK_URL) {
     const origin = new URL(request.url).origin;
-    await sendDiscordWebhook(env.DISCORD_WEBHOOK_URL, {
-      title,
-      category: safeCategory,
-      content,
-      author_name: user.username,
-      author_role: user.roleName
-    }, origin);
+    try {
+      webhookSent = await sendDiscordWebhook(env.DISCORD_WEBHOOK_URL, {
+        title,
+        category: safeCategory,
+        content,
+        author_name: user.username,
+        author_role: user.roleName
+      }, origin);
+    } catch {
+      webhookSent = false;
+    }
   }
 
-  return Response.json({ success: true });
+  return Response.json({
+    success: true,
+    webhook_sent: Boolean(webhookSent)
+  });
 }
 
 export async function onRequestDelete({ request, env }) {

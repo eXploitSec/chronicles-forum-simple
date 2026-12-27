@@ -80,7 +80,7 @@ async function loadAnnouncements() {
     container.setAttribute('aria-busy', 'false');
     container.innerHTML = `
       <div class="smoked-glass post-card empty-state">
-        <p>Announcements belum dapat dimuat. Periksa koneksi lalu coba lagi.</p>
+        <p>Announcements belum dapat dimuat. Silakan coba lagi.</p>
         <button class="btn-glass retry-button" type="button" onclick="loadAnnouncements()">Try Again</button>
       </div>
     `;
@@ -103,7 +103,7 @@ function renderFeed() {
   if (filtered.length === 0) {
     container.innerHTML = `
       <div class="smoked-glass post-card empty-state">
-        <p>${allPosts.length ? 'Belum ada hasil yang cocok. Coba kata kunci lain.' : 'Belum ada announcements. Silakan kembali lagi nanti.'}</p>
+        <p>${allPosts.length ? 'Tidak ada announcement yang cocok. Coba kata kunci lain.' : 'Belum ada announcement. Silakan kembali lagi nanti.'}</p>
       </div>
     `;
     return;
@@ -382,7 +382,48 @@ function setupListeners() {
   });
 
   document.getElementById('searchInput').addEventListener('input', renderFeed);
+  document.getElementById('postCategory').addEventListener('change', updateAnnouncementAssistant);
+  document.getElementById('insertTemplate').addEventListener('click', insertAnnouncementTemplate);
   document.getElementById('postForm').addEventListener('submit', submitAnnouncement);
+  updateAnnouncementAssistant();
+}
+
+const announcementTemplates = {
+  Announcement: {
+    tip: 'Cantumkan ringkasan, jadwal, dampak, dan tindak lanjut agar member mudah memahami update.',
+    template: 'Ringkasan:\n\nTanggal & waktu:\n\nPoin penting:\n- \n\nTindakan yang perlu dilakukan:\n- '
+  },
+  'Server Update': {
+    tip: 'Sertakan versi, waktu maintenance, fitur baru, bug yang diperbaiki, dan status server setelah update.',
+    template: 'Versi:\n\nWaktu deployment:\n\nUpdate terbaru:\n- \n\nPerbaikan:\n- \n\nCatatan untuk member:\n- '
+  },
+  Event: {
+    tip: 'Tambahkan waktu, lokasi/zone, persyaratan, hadiah, cara ikut, dan informasi konfirmasi.',
+    template: 'Jadwal event:\n\nLokasi / Discord channel:\n\nCara ikut:\n- \n\nSyarat:\n- \n\nReward & informasi penting:\n- '
+  },
+  Maintenance: {
+    tip: 'Nyatakan status server, durasi perkiraan, layanan yang terdampak, dan waktu pembaruan berikutnya.',
+    template: 'Status:\n\nWaktu mulai:\n\nEstimasi selesai:\n\nLayanan yang terdampak:\n- \n\nCatatan:\n- '
+  }
+};
+
+function updateAnnouncementAssistant() {
+  const category = document.getElementById('postCategory').value;
+  const data = announcementTemplates[category] || announcementTemplates.Announcement;
+  document.getElementById('assistantTip').textContent = data.tip;
+}
+
+function insertAnnouncementTemplate() {
+  const category = document.getElementById('postCategory').value;
+  const data = announcementTemplates[category] || announcementTemplates.Announcement;
+  const content = document.getElementById('postContent');
+  if (content.value.trim()) {
+    content.value = `${content.value.trimEnd()}\n\n${data.template}`;
+  } else {
+    content.value = data.template;
+  }
+  content.focus();
+  showToast('Struktur update ditambahkan.');
 }
 
 async function submitAnnouncement(event) {
@@ -406,10 +447,15 @@ async function submitAnnouncement(event) {
       body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error('Pengumuman gagal dipublikasikan.');
+    const result = await res.json().catch(() => ({ success: true, webhook_sent: true }));
 
     document.getElementById('postForm').reset();
     toggleModal(false);
-    showToast('Announcement berhasil dipublikasikan.');
+    if (payload.send_webhook && result.webhook_sent === false) {
+      showToast('Announcement dipublikasikan, tetapi Discord belum menerima webhook.', 'error');
+    } else {
+      showToast('Announcement berhasil dipublikasikan.');
+    }
     await loadAnnouncements();
   } catch {
     showToast('Announcement gagal dipublikasikan. Coba lagi.', 'error');

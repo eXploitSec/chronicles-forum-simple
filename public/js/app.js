@@ -15,7 +15,7 @@ function init() {
 async function loadUser() {
   try {
     const res = await fetch('/api/auth/me');
-    if (!res.ok) throw new Error('Gagal memuat sesi pengguna.');
+    if (!res.ok) throw new Error('Sesi pengguna tidak dapat dimuat.');
 
     const { user } = await res.json();
     currentUser = user;
@@ -36,7 +36,7 @@ function renderAuthArea() {
 
   const roleClass = getRoleClass(currentUser.roleName);
   const createBtn = currentUser.canPost
-    ? '<button class="btn-glass btn-gold" type="button" onclick="toggleModal(true)">+ Buat Pengumuman</button>'
+    ? '<button class="btn-glass btn-gold" type="button" onclick="toggleModal(true)">New Announcement</button>'
     : '';
 
   authArea.innerHTML = `
@@ -47,7 +47,7 @@ function renderAuthArea() {
         <span class="role-badge ${roleClass}" style="color:${safeCssColor(currentUser.roleColor)};">${escapeHtml(currentUser.roleName)}</span>
       </div>
       ${createBtn}
-      <a href="/api/auth/logout" class="btn-glass logout-link" title="Logout">Keluar</a>
+      <a href="/api/auth/logout" class="btn-glass logout-link" title="Sign Out">Sign Out</a>
     </div>
   `;
 }
@@ -80,11 +80,11 @@ async function loadAnnouncements() {
     container.setAttribute('aria-busy', 'false');
     container.innerHTML = `
       <div class="smoked-glass post-card empty-state">
-        <p>Pengumuman belum dapat dimuat. Periksa koneksi lalu coba lagi.</p>
-        <button class="btn-glass retry-button" type="button" onclick="loadAnnouncements()">Coba lagi</button>
+        <p>Announcements belum dapat dimuat. Periksa koneksi lalu coba lagi.</p>
+        <button class="btn-glass retry-button" type="button" onclick="loadAnnouncements()">Try Again</button>
       </div>
     `;
-    showToast('Gagal memuat pengumuman.', 'error');
+    showToast('Announcements gagal dimuat. Coba lagi sebentar.', 'error');
   }
 }
 
@@ -103,7 +103,7 @@ function renderFeed() {
   if (filtered.length === 0) {
     container.innerHTML = `
       <div class="smoked-glass post-card empty-state">
-        <p>${allPosts.length ? 'Tidak ada pengumuman yang cocok dengan pencarian ini.' : 'Belum ada pengumuman. Silakan kembali lagi nanti.'}</p>
+        <p>${allPosts.length ? 'Belum ada hasil yang cocok. Coba kata kunci lain.' : 'Belum ada announcements. Silakan kembali lagi nanti.'}</p>
       </div>
     `;
     return;
@@ -131,10 +131,10 @@ function renderPost(post) {
   const postId = Number.isSafeInteger(Number(post.id)) ? Number(post.id) : 0;
   const roleClass = getRoleClass(post.author_role);
   const pinBadge = post.is_pinned
-    ? '<span class="pin-indicator"><span aria-hidden="true">⌖</span> PINNED</span>'
+    ? '<span class="pin-indicator"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m7 3 6 6m-2-8 8 8-4 1-3 3-1 4-8-8 4-1 3-3 1-4Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="m7 13-4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg> Pinned</span>'
     : '';
   const deleteBtn = currentUser?.canPost
-    ? `<button class="btn-glass delete-button" type="button" onclick="deletePost(${postId})">Hapus</button>`
+    ? `<button class="btn-glass delete-button" type="button" onclick="deletePost(${postId})">Delete</button>`
     : '';
 
   const reactions = ['🔥', '👍', '🎉'].map(emoji => {
@@ -175,7 +175,7 @@ function renderPost(post) {
 
       <div class="post-footer">
         <div class="reaction-bar">${reactions}</div>
-        <button class="btn-glass share-button" type="button" onclick="sharePost(${postId})">🔗 Bagikan tautan</button>
+        <button class="btn-glass share-button" type="button" onclick="sharePost(${postId})"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 10.8 12.7 5.6M8.2 5.4h4.5v4.5M12.1 10.8v3.7a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V8.9a1 1 0 0 1 1-1h3.7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg> Share Link</button>
       </div>
     </article>
   `;
@@ -218,7 +218,7 @@ function formatContent(value) {
 
 async function toggleReact(postId, emoji, button) {
   if (!currentUser) {
-    showToast('Hubungkan akun Discord untuk memberi reaksi.', 'error');
+    showToast('Silakan Connect Discord terlebih dahulu.', 'error');
     return;
   }
 
@@ -251,26 +251,26 @@ async function toggleReact(postId, emoji, button) {
 }
 
 async function deletePost(id) {
-  if (!confirm('Hapus pengumuman ini secara permanen?')) return;
+  if (!confirm('Hapus announcement ini secara permanen?')) return;
   try {
     const res = await fetch(`/api/announcements?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (!res.ok) throw new Error('Pengumuman gagal dihapus.');
-    showToast('Pengumuman berhasil dihapus.');
+    showToast('Announcement berhasil dihapus.');
     await loadAnnouncements();
   } catch {
-    showToast('Pengumuman gagal dihapus. Coba lagi.', 'error');
+    showToast('Announcement gagal dihapus. Coba lagi.', 'error');
   }
 }
 
 async function sharePost(id) {
   const link = `${window.location.origin}/#post-${encodeURIComponent(id)}`;
   const copied = await copyTextToClipboard(link);
-  showToast(copied ? 'Tautan pengumuman berhasil disalin.' : 'Tidak dapat menyalin tautan. Coba gunakan HTTPS.', copied ? 'success' : 'error');
+  showToast(copied ? 'Link announcement disalin.' : 'Link tidak dapat disalin. Coba lagi.', copied ? 'success' : 'error');
 }
 
 async function copyServerIP() {
   const copied = await copyTextToClipboard('play.chronicles.my.id');
-  showToast(copied ? 'Alamat server berhasil disalin.' : 'Tidak dapat menyalin alamat server. Coba gunakan HTTPS.', copied ? 'success' : 'error');
+  showToast(copied ? 'IP server berhasil disalin.' : 'IP server tidak dapat disalin. Coba lagi.', copied ? 'success' : 'error');
 }
 
 async function copyTextToClipboard(value) {
@@ -311,7 +311,9 @@ function showToast(message, type = 'success') {
   const icon = document.createElement('span');
   icon.className = 'toast-icon';
   icon.setAttribute('aria-hidden', 'true');
-  icon.textContent = type === 'error' ? '!' : '✓';
+  icon.innerHTML = type === 'error'
+    ? '<svg viewBox="0 0 20 20" fill="none"><path d="M10 6v4m0 3h.01M10 2.8 18 17H2L10 2.8Z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 20 20" fill="none"><path d="m4.5 10.2 3.6 3.5 7.4-7.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   const text = document.createElement('span');
   text.className = 'toast-message';
@@ -321,7 +323,7 @@ function showToast(message, type = 'success') {
   close.className = 'toast-close';
   close.type = 'button';
   close.setAttribute('aria-label', 'Tutup notifikasi');
-  close.textContent = '×';
+  close.innerHTML = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>';
   close.addEventListener('click', () => dismissToast(toast));
 
   toast.append(icon, text, close);
@@ -387,7 +389,7 @@ async function submitAnnouncement(event) {
   event.preventDefault();
   const submitButton = document.getElementById('submitBtn');
   submitButton.disabled = true;
-  submitButton.textContent = 'Mengirim...';
+  submitButton.textContent = 'Publishing...';
 
   const payload = {
     title: document.getElementById('postTitle').value,
@@ -407,13 +409,13 @@ async function submitAnnouncement(event) {
 
     document.getElementById('postForm').reset();
     toggleModal(false);
-    showToast('Pengumuman berhasil dipublikasikan.');
+    showToast('Announcement berhasil dipublikasikan.');
     await loadAnnouncements();
   } catch {
-    showToast('Gagal mempublikasikan pengumuman. Coba lagi.', 'error');
+    showToast('Announcement gagal dipublikasikan. Coba lagi.', 'error');
   } finally {
     submitButton.disabled = false;
-    submitButton.textContent = 'Terbitkan Pengumuman';
+    submitButton.textContent = 'Publish Announcement';
   }
 }
 

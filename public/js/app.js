@@ -1,168 +1,361 @@
 let currentUser = null;
 let allPosts = [];
 let activeCategory = 'ALL';
+const busyReactions = new Set();
+const toastTimers = new WeakMap();
+let modalReturnFocus = null;
 
-async function init() {
-  await loadUser();
-  await loadAnnouncements();
+function init() {
   setupListeners();
+  showLoadingState();
+  loadUser();
+  loadAnnouncements();
 }
 
 async function loadUser() {
-  const res = await fetch('/api/auth/me');
-  if (!res.ok) {
+  try {
+    const res = await fetch('/api/auth/me');
+    if (!res.ok) throw new Error('Gagal memuat sesi pengguna.');
+
+    const { user } = await res.json();
+    currentUser = user;
+    renderAuthArea();
+  } catch {
     currentUser = null;
-    document.getElementById('authArea').innerHTML =
-      '<a href="/api/auth/login" class="btn-glass">Connect Discord</a>';
-    return;
+    renderAuthArea();
+    showToast('Status akun tidak dapat dimuat. Coba muat ulang halaman.', 'error');
   }
-  const { user } = await res.json();
-  currentUser = user;
+}
 
+function renderAuthArea() {
   const authArea = document.getElementById('authArea');
-  if (!user) {
-    authArea.innerHTML = `<a href="/api/auth/login" class="btn-glass">Connect Discord</a>`;
+  if (!currentUser) {
+    authArea.innerHTML = '<a href="/api/auth/login" class="btn-glass">Connect Discord</a>';
     return;
   }
 
-  const createBtn = user.canPost
-    ? `<button class="btn-glass btn-gold" onclick="toggleModal(true)">+ New Announcement</button>`
+  const roleClass = getRoleClass(currentUser.roleName);
+  const createBtn = currentUser.canPost
+    ? '<button class="btn-glass btn-gold" type="button" onclick="toggleModal(true)">+ Buat Pengumuman</button>'
     : '';
 
   authArea.innerHTML = `
-    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+    <div class="auth-user">
       <div class="user-pill">
-        <img src="${user.avatar}" alt="Avatar" />
-        <span style="font-size:0.85rem; font-weight:600;">${escapeHtml(user.username)}</span>
-        <span class="role-badge" style="color:${user.roleColor};">${escapeHtml(user.roleName)}</span>
+        ${avatarMarkup(currentUser.avatar, currentUser.username)}
+        <span class="auth-username">${escapeHtml(currentUser.username)}</span>
+        <span class="role-badge ${roleClass}" style="color:${safeCssColor(currentUser.roleColor)};">${escapeHtml(currentUser.roleName)}</span>
       </div>
       ${createBtn}
-      <a href="/api/auth/logout" class="btn-glass" style="padding:8px 12px;" title="Logout">Keluar</a>
+      <a href="/api/auth/logout" class="btn-glass logout-link" title="Logout">Keluar</a>
     </div>
   `;
 }
 
+function showLoadingState() {
+  const container = document.getElementById('feedContainer');
+  container.setAttribute('aria-busy', 'true');
+  container.innerHTML = Array.from({ length: 2 }, () => `
+    <div class="skeleton-card smoked-glass" aria-hidden="true">
+      <span class="skeleton skeleton-author"></span>
+      <span class="skeleton skeleton-title"></span>
+      <span class="skeleton skeleton-line"></span>
+      <span class="skeleton skeleton-line skeleton-line-short"></span>
+    </div>
+  `).join('');
+}
+
 async function loadAnnouncements() {
-  const res = await fetch('/api/announcements');
-  if (!res.ok) {
-    document.getElementById('feedContainer').innerHTML =
-      '<div class="smoked-glass post-card" style="text-align:center; color:var(--text-muted);">Failed to load announcements.</div>';
-    return;
+  const container = document.getElementById('feedContainer');
+  showLoadingState();
+
+  try {
+    const res = await fetch('/api/announcements');
+    if (!res.ok) throw new Error('Gagal mengambil daftar pengumuman.');
+    const data = await res.json();
+    allPosts = Array.isArray(data.announcements) ? data.announcements : [];
+    container.setAttribute('aria-busy', 'false');
+    renderFeed();
+  } catch {
+    container.setAttribute('aria-busy', 'false');
+    container.innerHTML = `
+      <div class="smoked-glass post-card empty-state">
+        <p>Pengumuman belum dapat dimuat. Periksa koneksi lalu coba lagi.</p>
+        <button class="btn-glass retry-button" type="button" onclick="loadAnnouncements()">Coba lagi</button>
+      </div>
+    `;
+    showToast('Gagal memuat pengumuman.', 'error');
   }
-  const data = await res.json();
-  allPosts = data.announcements || [];
-  renderFeed();
 }
 
 function renderFeed() {
   const container = document.getElementById('feedContainer');
-  const keyword = document.getElementById('searchInput').value.toLowerCase();
+  const keyword = document.getElementById('searchInput').value.trim().toLocaleLowerCase();
 
-  const filtered = allPosts.filter(p => {
-    const matchCat = activeCategory === 'ALL' || p.category === activeCategory;
-    const matchText = p.title.toLowerCase().includes(keyword) || p.content.toLowerCase().includes(keyword);
+  const filtered = allPosts.filter(post => {
+    const title = String(post.title || '');
+    const content = String(post.content || '');
+    const matchCat = activeCategory === 'ALL' || post.category === activeCategory;
+    const matchText = `${title}\n${content}`.toLocaleLowerCase().includes(keyword);
     return matchCat && matchText;
   });
 
   if (filtered.length === 0) {
-    container.innerHTML = `<div class="smoked-glass post-card" style="text-align:center; color:var(--text-muted);">There are no announcements in this category.</div>`;
+    container.innerHTML = `
+      <div class="smoked-glass post-card empty-state">
+        <p>${allPosts.length ? 'Tidak ada pengumuman yang cocok dengan pencarian ini.' : 'Belum ada pengumuman. Silakan kembali lagi nanti.'}</p>
+      </div>
+    `;
     return;
   }
 
-  container.innerHTML = filtered.map(post => {
-    let normalizedDate = post.created_at;
-    if (typeof normalizedDate === 'string') {
-      normalizedDate = normalizedDate.includes('T')
-        ? normalizedDate
-        : normalizedDate.replace(' ', 'T');
-      if (!/(Z|[+-]\d{2}:\d{2})$/i.test(normalizedDate)) {
-        normalizedDate += 'Z';
-      }
-    }
-    const dateStr = new Date(normalizedDate).toLocaleDateString('id-ID', {
-      day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-    });
-
-    const pinBadge = post.is_pinned
-      ? `<span class="role-badge" style="color:#facc15; background:rgba(250,204,21,0.18);">📌 PINNED</span>`
-      : '';
-
-    const deleteBtn = currentUser && currentUser.canPost
-      ? `<button class="btn-glass" style="padding:4px 10px; font-size:0.75rem; color:#f87171;" onclick="deletePost(${post.id})">Delete</button>`
-      : '';
-
-    const emojis = ['🔥', '👍', '🎉'];
-    const reactionHtml = emojis.map(em => {
-      const count = post.reactions?.[em] || 0;
-      const isReacted = post.userReacted?.includes(em) ? 'reacted' : '';
-      return `<button class="react-btn ${isReacted}" onclick="toggleReact(${post.id}, '${em}')">${em} ${count}</button>`;
-    }).join('');
-
-    return `
-      <article id="post-${post.id}" class="smoked-glass post-card ${post.is_pinned ? 'pinned-card' : ''}">
-        <div class="post-header">
-          <div class="author-box">
-            <img src="${post.author_avatar}" alt="${escapeHtml(post.author_name)}" />
-            <div>
-              <div class="author-meta">
-                <span class="author-name">${escapeHtml(post.author_name)}</span>
-                <span class="role-badge" style="color:${post.role_color};">${escapeHtml(post.author_role)}</span>
-                ${pinBadge}
-              </div>
-              <span class="post-time">${dateStr} WIB</span>
-            </div>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="category-tag">${escapeHtml(post.category)}</span>
-            ${deleteBtn}
-          </div>
-        </div>
-
-        <h2 class="post-title">${escapeHtml(post.title)}</h2>
-        <div class="post-content">${escapeHtml(post.content)}</div>
-
-        <div class="post-footer">
-          <div class="reaction-bar">${reactionHtml}</div>
-          <button class="btn-glass" style="padding:5px 12px; font-size:0.78rem;" onclick="sharePost(${post.id})">🔗 Share Link</button>
-        </div>
-      </article>
-    `;
-  }).join('');
+  container.innerHTML = filtered.map(renderPost).join('');
 }
 
-async function toggleReact(postId, emoji) {
+function renderPost(post) {
+  let dateValue = post.created_at;
+  if (typeof dateValue === 'string') {
+    dateValue = dateValue.includes('T') ? dateValue : dateValue.replace(' ', 'T');
+    if (!/(Z|[+-]\d{2}:\d{2})$/i.test(dateValue)) dateValue += 'Z';
+  }
+
+  const date = new Date(dateValue);
+  const dateStr = Number.isNaN(date.getTime())
+    ? ''
+    : `${date.toLocaleDateString('id-ID', {
+      day: 'numeric', month: 'short', year: 'numeric'
+    })} · ${date.toLocaleTimeString('id-ID', {
+      hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta'
+    })} WIB`;
+
+  const postId = Number.isSafeInteger(Number(post.id)) ? Number(post.id) : 0;
+  const roleClass = getRoleClass(post.author_role);
+  const pinBadge = post.is_pinned
+    ? '<span class="pin-indicator"><span aria-hidden="true">⌖</span> PINNED</span>'
+    : '';
+  const deleteBtn = currentUser?.canPost
+    ? `<button class="btn-glass delete-button" type="button" onclick="deletePost(${postId})">Hapus</button>`
+    : '';
+
+  const reactions = ['🔥', '👍', '🎉'].map(emoji => {
+    const key = reactionKey(postId, emoji);
+    const reacted = post.userReacted?.includes(emoji) || false;
+    const busy = busyReactions.has(key);
+    const count = Number(post.reactions?.[emoji]) || 0;
+    return `
+      <button class="react-btn ${reacted ? 'reacted' : ''}" type="button"
+        aria-label="${emoji} ${count} reactions" aria-pressed="${reacted}"
+        ${busy ? 'disabled aria-busy="true"' : ''}
+        onclick="toggleReact(${postId}, '${emoji}', this)">${emoji} <span>${count}</span></button>
+    `;
+  }).join('');
+
+  return `
+    <article id="post-${postId}" class="smoked-glass post-card ${post.is_pinned ? 'pinned-card' : ''}">
+      <div class="post-header">
+        <div class="author-box">
+          ${avatarMarkup(post.author_avatar, post.author_name)}
+          <div>
+            <div class="author-meta">
+              <span class="author-name">${escapeHtml(post.author_name)}</span>
+              <span class="role-badge ${roleClass}" style="color:${safeCssColor(post.role_color)};">${escapeHtml(post.author_role)}</span>
+              ${pinBadge}
+            </div>
+            <span class="post-time">${dateStr}</span>
+          </div>
+        </div>
+        <div class="post-header-actions">
+          <span class="category-tag">${escapeHtml(post.category)}</span>
+          ${deleteBtn}
+        </div>
+      </div>
+
+      <h2 class="post-title">${escapeHtml(post.title)}</h2>
+      <div class="post-content">${formatContent(post.content)}</div>
+
+      <div class="post-footer">
+        <div class="reaction-bar">${reactions}</div>
+        <button class="btn-glass share-button" type="button" onclick="sharePost(${postId})">🔗 Bagikan tautan</button>
+      </div>
+    </article>
+  `;
+}
+
+function formatContent(value) {
+  const lines = String(value || '').replace(/\r\n?/g, '\n').split('\n');
+  const blocks = [];
+  let paragraph = [];
+  let list = [];
+
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    blocks.push(`<p>${paragraph.map(escapeHtml).join('<br>')}</p>`);
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (!list.length) return;
+    blocks.push(`<ul>${list.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`);
+    list = [];
+  };
+
+  for (const line of lines) {
+    const bullet = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.+)$/);
+    if (!line.trim()) {
+      flushParagraph();
+      flushList();
+    } else if (bullet) {
+      flushParagraph();
+      list.push(bullet[1]);
+    } else {
+      flushList();
+      paragraph.push(line);
+    }
+  }
+  flushParagraph();
+  flushList();
+  return blocks.join('');
+}
+
+async function toggleReact(postId, emoji, button) {
   if (!currentUser) {
-    alert('Please connect your Discord account first in order to add a reaction.');
+    showToast('Hubungkan akun Discord untuk memberi reaksi.', 'error');
     return;
   }
-  await fetch('/api/react', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ announcement_id: postId, emoji })
-  });
-  await loadAnnouncements();
+
+  const key = reactionKey(postId, emoji);
+  if (busyReactions.has(key)) return;
+  busyReactions.add(key);
+  if (button) {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+  }
+
+  try {
+    const res = await fetch('/api/react', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ announcement_id: postId, emoji })
+    });
+    if (!res.ok) throw new Error('Reaksi tidak berhasil disimpan.');
+    busyReactions.delete(key);
+    await loadAnnouncements();
+  } catch {
+    showToast('Reaksi gagal dikirim. Coba lagi.', 'error');
+    if (button?.isConnected) {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  } finally {
+    busyReactions.delete(key);
+  }
 }
 
 async function deletePost(id) {
-  if (!confirm('Permanently delete this announcement?')) return;
-  await fetch(`/api/announcements?id=${id}`, { method: 'DELETE' });
-  await loadAnnouncements();
+  if (!confirm('Hapus pengumuman ini secara permanen?')) return;
+  try {
+    const res = await fetch(`/api/announcements?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('Pengumuman gagal dihapus.');
+    showToast('Pengumuman berhasil dihapus.');
+    await loadAnnouncements();
+  } catch {
+    showToast('Pengumuman gagal dihapus. Coba lagi.', 'error');
+  }
 }
 
-function sharePost(id) {
-  const link = `${window.location.origin}/#post-${id}`;
-  navigator.clipboard.writeText(link);
-  alert('Announcement link copied: ' + link);
+async function sharePost(id) {
+  const link = `${window.location.origin}/#post-${encodeURIComponent(id)}`;
+  const copied = await copyTextToClipboard(link);
+  showToast(copied ? 'Tautan pengumuman berhasil disalin.' : 'Tidak dapat menyalin tautan. Coba gunakan HTTPS.', copied ? 'success' : 'error');
 }
 
-function copyServerIP() {
-  navigator.clipboard.writeText('play.chronicles.my.id');
-  alert('Server IP copied: play.chronicles.my.id');
+async function copyServerIP() {
+  const copied = await copyTextToClipboard('play.chronicles.my.id');
+  showToast(copied ? 'Alamat server berhasil disalin.' : 'Tidak dapat menyalin alamat server. Coba gunakan HTTPS.', copied ? 'success' : 'error');
+}
+
+async function copyTextToClipboard(value) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    // Fall through to the selection-based clipboard path.
+  }
+
+  const input = document.createElement('textarea');
+  input.value = value;
+  input.setAttribute('readonly', '');
+  input.style.position = 'fixed';
+  input.style.opacity = '0';
+  document.body.append(input);
+  input.focus();
+  input.select();
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch {
+    copied = false;
+  } finally {
+    input.remove();
+  }
+  return copied;
+}
+
+function showToast(message, type = 'success') {
+  const region = document.getElementById('toastRegion');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type === 'error' ? 'toast-error' : 'toast-success'}`;
+  toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+
+  const icon = document.createElement('span');
+  icon.className = 'toast-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = type === 'error' ? '!' : '✓';
+
+  const text = document.createElement('span');
+  text.className = 'toast-message';
+  text.textContent = message;
+
+  const close = document.createElement('button');
+  close.className = 'toast-close';
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Tutup notifikasi');
+  close.textContent = '×';
+  close.addEventListener('click', () => dismissToast(toast));
+
+  toast.append(icon, text, close);
+  region.append(toast);
+  while (region.children.length > 4) {
+    const oldest = region.firstElementChild;
+    window.clearTimeout(toastTimers.get(oldest));
+    oldest.remove();
+  }
+  toastTimers.set(toast, window.setTimeout(() => dismissToast(toast), 3000));
+}
+
+function dismissToast(toast) {
+  if (!toast?.isConnected) return;
+  window.clearTimeout(toastTimers.get(toast));
+  toast.classList.add('toast-leaving');
+  window.setTimeout(() => toast.remove(), 180);
 }
 
 function toggleModal(show) {
-  document.getElementById('createModal').classList.toggle('open', show);
-  document.body.classList.toggle('modal-open', show);
+  const modal = document.getElementById('createModal');
+  const shouldShow = Boolean(show);
+  if (shouldShow && !modal.classList.contains('open')) {
+    modalReturnFocus = document.activeElement;
+  }
+  modal.classList.toggle('open', shouldShow);
+  modal.setAttribute('aria-hidden', String(!shouldShow));
+  document.body.classList.toggle('modal-open', shouldShow);
+  if (shouldShow) {
+    document.getElementById('postTitle').focus();
+  } else {
+    if (modalReturnFocus?.isConnected) modalReturnFocus.focus();
+    modalReturnFocus = null;
+  }
 }
 
 function setupListeners() {
@@ -171,59 +364,94 @@ function setupListeners() {
     if (event.target === modal) toggleModal(false);
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') toggleModal(false);
+    if (event.key === 'Escape' && modal.classList.contains('open')) toggleModal(false);
   });
 
-  document.querySelectorAll('.filter-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeCategory = btn.dataset.cat;
+  document.querySelectorAll('.filter-pill').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('.filter-pill').forEach(item => item.classList.remove('active'));
+      button.classList.add('active');
+      document.querySelectorAll('.filter-pill').forEach(item => {
+        item.setAttribute('aria-pressed', String(item === button));
+      });
+      activeCategory = button.dataset.cat;
       renderFeed();
     });
   });
 
   document.getElementById('searchInput').addEventListener('input', renderFeed);
+  document.getElementById('postForm').addEventListener('submit', submitAnnouncement);
+}
 
-  document.getElementById('postForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const submitBtn = document.getElementById('submitBtn');
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Mengirim...';
+async function submitAnnouncement(event) {
+  event.preventDefault();
+  const submitButton = document.getElementById('submitBtn');
+  submitButton.disabled = true;
+  submitButton.textContent = 'Mengirim...';
 
-    const payload = {
-      title: document.getElementById('postTitle').value,
-      category: document.getElementById('postCategory').value,
-      content: document.getElementById('postContent').value,
-      is_pinned: document.getElementById('postPinned').checked,
-      send_webhook: document.getElementById('postWebhook').checked
-    };
+  const payload = {
+    title: document.getElementById('postTitle').value,
+    category: document.getElementById('postCategory').value,
+    content: document.getElementById('postContent').value,
+    is_pinned: document.getElementById('postPinned').checked,
+    send_webhook: document.getElementById('postWebhook').checked
+  };
 
+  try {
     const res = await fetch('/api/announcements', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
+    if (!res.ok) throw new Error('Pengumuman gagal dipublikasikan.');
 
-    submitBtn.disabled = false;
-    submitBtn.textContent = 'Publish Announcement';
-
-    if (res.ok) {
-      document.getElementById('postForm').reset();
-      toggleModal(false);
-      await loadAnnouncements();
-    } else {
-      alert('Failed to publish the announcement.');
-    }
-  });
+    document.getElementById('postForm').reset();
+    toggleModal(false);
+    showToast('Pengumuman berhasil dipublikasikan.');
+    await loadAnnouncements();
+  } catch {
+    showToast('Gagal mempublikasikan pengumuman. Coba lagi.', 'error');
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = 'Terbitkan Pengumuman';
+  }
 }
 
-function escapeHtml(str) {
-  return String(str)
+function getRoleClass(role) {
+  const normalized = String(role || '').toLocaleLowerCase();
+  if (normalized.includes('founder')) return 'role-founder';
+  if (normalized.includes('staff') || normalized.includes('admin') || normalized.includes('management')) return 'role-staff';
+  return '';
+}
+
+function avatarMarkup(url, name) {
+  const imageUrl = typeof url === 'string' && url.startsWith('https://')
+    ? url
+    : 'https://cdn.discordapp.com/embed/avatars/0.png';
+  const initial = Array.from(String(name || 'C').trim())[0]?.toLocaleUpperCase() || 'C';
+  return `
+    <span class="avatar-frame" aria-hidden="true">
+      <span>${escapeHtml(initial)}</span>
+      <img src="${escapeHtml(imageUrl)}" alt="" loading="lazy" onerror="this.hidden=true" />
+    </span>
+  `;
+}
+
+function safeCssColor(value) {
+  return /^#[\da-f]{3,8}$/i.test(String(value || '')) ? String(value) : '#a1a1aa';
+}
+
+function reactionKey(postId, emoji) {
+  return `${postId}:${emoji}`;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 init();

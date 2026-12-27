@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  --bg-obsidian: #090a0f;
+  --bg-obsidian: #07080c;
   --glass-surface: rgba(18, 19, 24, 0.58);
   --glass-surface-hover: rgba(26, 25, 22, 0.72);
   --glass-border: rgba(250, 204, 21, 0.16);
@@ -150,8 +150,8 @@ textarea:focus-visible {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 10px rgba(74, 222, 128, 0.7);
+  background: var(--gold-primary);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.62);
 }
 
 #authArea {
@@ -167,13 +167,64 @@ textarea:focus-visible {
   background: rgba(255, 255, 255, 0.04);
 }
 
-.user-pill img,
-.author-box > img {
+.user-pill .role-badge.role-founder,
+.role-badge.role-founder {
+  border-color: rgba(250, 204, 21, 0.46);
+  background: rgba(250, 204, 21, 0.1);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.13);
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.32);
+}
+
+.auth-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.auth-username {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.logout-link {
+  padding: 8px 12px;
+}
+
+.avatar-frame {
   width: 34px;
   height: 34px;
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 34px;
+  place-items: center;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 50%;
+  background: linear-gradient(145deg, rgba(250, 204, 21, 0.22), rgba(255, 255, 255, 0.04));
+  color: #facc15;
+  font-size: 0.65rem;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.avatar-frame img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   object-fit: cover;
+}
+
+.avatar-frame img[hidden] {
+  display: none;
+}
+
+.author-box .avatar-frame {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+  font-size: 0.72rem;
 }
 
 .role-badge {
@@ -187,6 +238,10 @@ textarea:focus-visible {
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
+}
+
+.role-badge.role-staff {
+  box-shadow: 0 0 12px color-mix(in srgb, currentColor 16%, transparent);
 }
 
 .hero {
@@ -387,6 +442,54 @@ textarea:focus-visible {
   padding-top: 24px;
 }
 
+.skeleton-card {
+  display: grid;
+  gap: 15px;
+  padding: 23px 26px;
+  border-radius: 18px;
+}
+
+.skeleton {
+  display: block;
+  height: 12px;
+  overflow: hidden;
+  position: relative;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.12), transparent);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.skeleton-author {
+  width: 42px;
+  height: 42px;
+  margin-bottom: 5px;
+}
+
+.skeleton-title {
+  width: 54%;
+  height: 20px;
+}
+
+.skeleton-line {
+  width: 86%;
+}
+
+.skeleton-line-short {
+  width: 58%;
+}
+
+@keyframes skeleton-shimmer {
+  to { transform: translateX(100%); }
+}
+
 .post-card {
   padding: 23px 26px 19px;
   border-radius: 18px;
@@ -406,15 +509,20 @@ textarea:focus-visible {
   gap: 14px;
 }
 
+.post-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
 .author-box {
   min-width: 0;
   gap: 11px;
 }
 
-.author-box > img {
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
+.author-box > div {
+  min-width: 0;
 }
 
 .author-meta {
@@ -434,6 +542,21 @@ textarea:focus-visible {
   font-size: 0.68rem;
 }
 
+.pin-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.1);
+  box-shadow: 0 0 13px rgba(250, 204, 21, 0.1);
+  color: var(--gold-primary);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
 .category-tag {
   padding: 5px 10px;
   border: 1px solid rgba(250, 204, 21, 0.16);
@@ -441,6 +564,18 @@ textarea:focus-visible {
   background: rgba(250, 204, 21, 0.06);
   color: #e8c85b;
   font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+.delete-button {
+  padding: 4px 10px;
+  color: #fca5a5;
+  font-size: 0.75rem;
+}
+
+.share-button {
+  padding: 5px 12px;
+  font-size: 0.78rem;
   white-space: nowrap;
 }
 
@@ -458,8 +593,38 @@ textarea:focus-visible {
   color: #b4b4bc;
   font-size: 0.88rem;
   line-height: 1.8;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.post-content p + p,
+.post-content ul + p,
+.post-content p + ul {
+  margin-top: 0.8em;
+}
+
+.post-content ul {
+  display: grid;
+  gap: 0.35em;
+  padding-left: 1.35rem;
+}
+
+.post-content li::marker {
+  color: var(--gold-primary);
+}
+
+.pinned-card {
+  position: relative;
+  border-color: rgba(250, 204, 21, 0.32);
+}
+
+.pinned-card::before {
+  content: "";
+  width: 3px;
+  position: absolute;
+  inset: 18px auto 18px 0;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #facc15, rgba(250, 204, 21, 0.1));
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.32);
 }
 
 .post-footer {
@@ -497,9 +662,96 @@ textarea:focus-visible {
   background: rgba(250, 204, 21, 0.12);
 }
 
-.feed > .post-card[style] {
+.react-btn:disabled {
+  cursor: wait;
+  opacity: 0.58;
+  transform: none;
+}
+
+.empty-state {
   padding: 48px 24px;
-  color: var(--text-muted) !important;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.empty-state p {
+  margin-bottom: 12px;
+}
+
+.retry-button {
+  margin: 0 auto;
+}
+
+.toast-region {
+  width: min(390px, calc(100vw - 32px));
+  display: grid;
+  gap: 10px;
+  position: fixed;
+  z-index: 20;
+  top: auto;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  right: max(20px, env(safe-area-inset-right));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 14px 16px;
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  border-radius: 14px;
+  background: rgba(20, 20, 24, 0.94);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.42), 0 0 22px rgba(250, 204, 21, 0.08);
+  color: var(--text-main);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  opacity: 0;
+  transform: translateY(-8px);
+  animation: toast-enter 180ms ease-out forwards;
+}
+
+.toast.toast-error {
+  border-color: rgba(248, 113, 113, 0.36);
+}
+
+.toast-icon {
+  color: var(--gold-primary);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.toast-error .toast-icon {
+  color: #f87171;
+}
+
+.toast-message {
+  flex: 1;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.toast-close {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1.15rem;
+  line-height: 1;
+  pointer-events: auto;
+}
+
+.toast.toast-leaving {
+  animation: toast-exit 180ms ease-in forwards;
+}
+
+@keyframes toast-enter {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toast-exit {
+  to { opacity: 0; transform: translateY(-8px); }
 }
 
 .modal-backdrop {
@@ -516,6 +768,14 @@ textarea:focus-visible {
 }
 
 .modal-backdrop.open {
+  display: flex;
+}
+
+.modal-backdrop[aria-hidden="true"] {
+  display: none;
+}
+
+.modal-backdrop.open[aria-hidden="false"] {
   display: flex;
 }
 
@@ -674,6 +934,10 @@ textarea:focus-visible {
   .post-card {
     padding: 19px 17px 16px;
   }
+
+  .skeleton-card {
+    padding: 20px 17px;
+  }
 }
 
 @media (max-width: 460px) {
@@ -708,10 +972,19 @@ textarea:focus-visible {
     align-items: flex-start;
   }
 
-  .post-header > div:last-child {
+  .post-header-actions {
     align-items: flex-end !important;
     flex-direction: column;
     gap: 6px !important;
+  }
+
+  .author-meta {
+    gap: 5px;
+  }
+
+  .author-meta .role-badge,
+  .pin-indicator {
+    font-size: 0.59rem;
   }
 
   .post-footer {
@@ -729,6 +1002,11 @@ textarea:focus-visible {
 
   .modal-actions .btn-glass {
     justify-content: center;
+  }
+
+  .toast-region {
+    bottom: max(12px, env(safe-area-inset-bottom));
+    right: 12px;
   }
 }
 

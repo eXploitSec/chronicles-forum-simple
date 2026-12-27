@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#090a0f" />
+  <meta name="theme-color" content="#07080c" />
   <meta name="description" content="Official announcements, events, and changelogs from Chronicles Roleplay." />
   <title>Chronicles Roleplay — Community Updates</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/liquid-glass.css" />
-  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/liquid-glass.css?v=3" />
+  <link rel="stylesheet" href="/css/style.css?v=3" />
 </head>
 <body>
   <div class="liquid-canvas">
@@ -23,8 +23,8 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">C</div>
         <div class="brand-title">
-            <h1>CHRONICLES</h1>
-            <span>ROLEPLAY COMMUNITY</span>
+          <h1>CHRONICLES</h1>
+          <span>ROLEPLAY COMMUNITY</span>
         </div>
       </div>
 
@@ -56,11 +56,11 @@
 
     <div class="toolbar">
       <div class="filter-group" id="filterGroup">
-        <button class="filter-pill active" data-cat="ALL">All</button>
-        <button class="filter-pill" data-cat="Server Update">Changelogs</button>
-        <button class="filter-pill" data-cat="Announcement">Announcements</button>
-        <button class="filter-pill" data-cat="Event">Events</button>
-        <button class="filter-pill" data-cat="Maintenance">Maintenance</button>
+        <button class="filter-pill active" type="button" data-cat="ALL" aria-pressed="true">All</button>
+        <button class="filter-pill" type="button" data-cat="Server Update" aria-pressed="false">Changelogs</button>
+        <button class="filter-pill" type="button" data-cat="Announcement" aria-pressed="false">Announcements</button>
+        <button class="filter-pill" type="button" data-cat="Event" aria-pressed="false">Events</button>
+        <button class="filter-pill" type="button" data-cat="Maintenance" aria-pressed="false">Maintenance</button>
       </div>
       <label class="search-wrap">
         <span class="search-icon" aria-hidden="true">⌕</span>
@@ -69,27 +69,36 @@
     </div>
 
     <!-- Feed -->
-    <main id="feedContainer" class="feed">
-      <div class="smoked-glass post-card" style="text-align:center; color:var(--text-muted);">
-        Loading Announcements Chronicles...
+    <main id="feedContainer" class="feed" aria-live="polite" aria-busy="true">
+      <div class="skeleton-card smoked-glass" aria-hidden="true">
+        <span class="skeleton skeleton-author"></span>
+        <span class="skeleton skeleton-title"></span>
+        <span class="skeleton skeleton-line"></span>
+        <span class="skeleton skeleton-line skeleton-line-short"></span>
+      </div>
+      <div class="skeleton-card smoked-glass" aria-hidden="true">
+        <span class="skeleton skeleton-author"></span>
+        <span class="skeleton skeleton-title"></span>
+        <span class="skeleton skeleton-line"></span>
+        <span class="skeleton skeleton-line skeleton-line-short"></span>
       </div>
     </main>
   </div>
 
-  <div id="createModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div id="createModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modalTitle">
     <div class="smoked-glass modal-box">
       <div class="modal-heading">
         <span class="eyebrow">COMMUNITY DESK</span>
         <button type="button" class="modal-close" onclick="toggleModal(false)" aria-label="Close dialog">×</button>
       </div>
-      <h2 id="modalTitle">Create an update</h2>
+      <h2 id="modalTitle">Buat Pengumuman Baru</h2>
       <form id="postForm">
         <div class="form-group">
-          <label>Announcement Title</label>
+          <label for="postTitle">Judul Pengumuman</label>
           <input type="text" id="postTitle" class="form-control" placeholder="Example: V2.4 Server Update & Faction System" required />
         </div>
         <div class="form-group">
-          <label>Category</label>
+          <label for="postCategory">Kategori</label>
           <select id="postCategory" class="form-control">
             <option value="Announcement">Announcement</option>
             <option value="Server Update">Server Update (Changelog)</option>
@@ -98,7 +107,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Message Content</label>
+          <label for="postContent">Isi Pengumuman</label>
           <textarea id="postContent" rows="5" class="form-control" placeholder="Write the update details or announcement here..." required></textarea>
         </div>
 
@@ -113,12 +122,13 @@
 
         <div class="modal-actions">
           <button type="button" class="btn-glass" onclick="toggleModal(false)">Batal</button>
-          <button type="submit" class="btn-glass btn-gold" id="submitBtn">Publish Announcement</button>
+          <button type="submit" class="btn-glass btn-gold" id="submitBtn">Terbitkan Pengumuman</button>
         </div>
       </form>
     </div>
   </div>
 
-  <script src="/js/app.js"></script>
+  <div id="toastRegion" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
+  <script src="/js/app.js?v=3"></script>
 </body>
 </html>

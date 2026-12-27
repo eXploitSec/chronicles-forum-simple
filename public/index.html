@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chronicles Roleplay - Announcements & Changelogs</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="/css/liquid-glass.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="liquid-canvas">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <div class="container">
+    <header class="navbar smoked-glass">
+      <div class="brand">
+        <img src="http://chronicles.my.id" alt="Chronicles Logo" />
+        <div class="brand-title">
+          <h1>CHRONICLES ROLEPLAY</h1>
+          <span>Announcements & Changelogs</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <div class="server-pill" onclick="copyServerIP()" title="Click for Copy IP">
+          <span class="status-dot"></span>
+          <span>play.chronicles.my.id</span>
+        </div>
+        <div id="authArea">
+          <a href="/api/auth/login" class="btn-glass">Connect Discord</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="filter-group" id="filterGroup">
+        <button class="filter-pill active" data-cat="ALL">All</button>
+        <button class="filter-pill" data-cat="Server Update">Changelogs</button>
+        <button class="filter-pill" data-cat="Announcement">Announcements</button>
+        <button class="filter-pill" data-cat="Event">Events</button>
+        <button class="filter-pill" data-cat="Maintenance">Maintenance</button>
+      </div>
+      <input type="text" id="searchInput" class="search-input" placeholder="Search Announcements..." />
+    </div>
+
+    <!-- Feed -->
+    <main id="feedContainer" class="feed">
+      <div class="smoked-glass post-card" style="text-align:center; color:var(--text-muted);">
+        Loading Announcements Chronicles...
+      </div>
+    </main>
+  </div>
+
+  <div id="createModal" class="modal-backdrop">
+    <div class="smoked-glass modal-box">
+      <h2 style="margin-bottom:16px; color:var(--gold-primary);">Create Announcement</h2>
+      <form id="postForm">
+        <div class="form-group">
+          <label>Announcement Title</label>
+          <input type="text" id="postTitle" class="form-control" placeholder="Example: V2.4 Server Update & Faction System" required />
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="postCategory" class="form-control">
+            <option value="Announcement">Announcement</option>
+            <option value="Server Update">Server Update (Changelog)</option>
+            <option value="Event">Event</option>
+            <option value="Maintenance">Maintenance</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Message Content</label>
+          <textarea id="postContent" rows="5" class="form-control" placeholder="Write the update details or announcement here..." required></textarea>
+        </div>
+
+        <label class="toggle-row">
+          <span>📌 Pin to Top</span>
+          <input type="checkbox" id="postPinned" />
+        </label>
+        <label class="toggle-row">
+          <span>💬 Auto-Post ke Channel Discord</span>
+          <input type="checkbox" id="postWebhook" checked />
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-glass" onclick="toggleModal(false)">Batal</button>
+          <button type="submit" class="btn-glass btn-gold" id="submitBtn">Publish Announcement</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

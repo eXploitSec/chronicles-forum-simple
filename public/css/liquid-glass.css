@@ -1,0 +1,114 @@
+:root {
+  --bg-obsidian: #07080c;
+  --glass-surface: rgba(18, 19, 24, 0.58);
+  --glass-surface-hover: rgba(26, 25, 22, 0.72);
+  --glass-border: rgba(250, 204, 21, 0.16);
+  --glass-highlight: rgba(253, 224, 71, 0.34);
+  --gold-primary: #facc15;
+  --gold-amber: #f59e0b;
+  --gold-glow: rgba(250, 204, 21, 0.25);
+  --text-main: #f8fafc;
+  --text-muted: #9ca3af;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  color: var(--text-main);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+.liquid-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  animation: floatGold 16s infinite alternate ease-in-out;
+}
+
+.orb-1 {
+  width: 480px;
+  height: 480px;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.26), transparent 70%);
+  top: -120px;
+  left: -80px;
+}
+
+.orb-2 {
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.2), transparent 70%);
+  bottom: -80px;
+  right: -60px;
+  animation-delay: -7s;
+}
+
+@keyframes floatGold {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(45px, 55px) scale(1.12); }
+}
+
+.smoked-glass {
+  background: linear-gradient(145deg, rgba(24, 24, 30, 0.68), rgba(12, 13, 17, 0.52));
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  border-top: 1px solid var(--glass-highlight);
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.smoked-glass.pinned-card {
+  border-color: rgba(250, 204, 21, 0.45);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 24px rgba(250, 204, 21, 0.12);
+}
+
+.btn-glass {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-main);
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.btn-glass:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(250, 204, 21, 0.35);
+}
+
+.btn-gold {
+  background: linear-gradient(135deg, #facc15, #eab308);
+  border: 1px solid #fef08a;
+  color: #090a0f;
+  font-weight: 700;
+  box-shadow: 0 0 20px var(--gold-glow);
+}
+
+.btn-gold:hover {
+  background: linear-gradient(135deg, #fde047, #facc15);
+  transform: translateY(-1px);
+}

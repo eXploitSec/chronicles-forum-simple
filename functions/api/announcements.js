@@ -78,24 +78,35 @@ export async function onRequestPost({ request, env }) {
     .run();
 
   let webhookSent = false;
-  if (send_webhook && env.DISCORD_WEBHOOK_URL) {
+  let webhookError = null;
+  if (send_webhook && !env.DISCORD_WEBHOOK_URL) {
+    webhookError = 'not_configured';
+    console.warn('[discord-webhook] Delivery requested, but DISCORD_WEBHOOK_URL is not configured.');
+  } else if (send_webhook) {
     const origin = new URL(request.url).origin;
     try {
-      webhookSent = await sendDiscordWebhook(env.DISCORD_WEBHOOK_URL, {
+      const result = await sendDiscordWebhook(env.DISCORD_WEBHOOK_URL, {
         title,
         category: safeCategory,
         content,
         author_name: user.username,
         author_role: user.roleName
       }, origin);
+      webhookSent = result.sent;
+      webhookError = result.error;
+      if (webhookError === 'invalid_configuration') {
+        console.error('[discord-webhook] DISCORD_WEBHOOK_URL must be an HTTPS Discord webhook URL.');
+      }
     } catch {
-      webhookSent = false;
+      webhookError = 'request_failed';
+      console.error('[discord-webhook] Request failed before Discord confirmed delivery.');
     }
   }
 
   return Response.json({
     success: true,
-    webhook_sent: Boolean(webhookSent)
+    webhook_sent: webhookSent,
+    webhook_error: webhookError
   });
 }
 

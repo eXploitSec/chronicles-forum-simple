@@ -762,7 +762,8 @@ async function submitAnnouncement(event) {
       body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error('Could not publish announcement.');
-    const result = await res.json().catch(() => ({ success: true, webhook_sent: true }));
+    const result = await res.json();
+    if (!result.success) throw new Error('Could not publish announcement.');
 
     document.getElementById('postForm').reset();
     window.clearTimeout(draftSaveTimer);
@@ -773,8 +774,14 @@ async function submitAnnouncement(event) {
     }
     setDraftStatus('idle', 'No saved draft');
     toggleModal(false);
-    if (payload.send_webhook && result.webhook_sent === false) {
-      showToast('Announcement published, but Discord did not receive the webhook.', 'error');
+    if (payload.send_webhook && !result.webhook_sent) {
+      const webhookMessage = {
+        not_configured: 'Discord webhook is not configured in Pages settings.',
+        invalid_configuration: 'Discord webhook URL is invalid. Check Pages settings.',
+        discord_rejected: 'Discord rejected the webhook. Check Pages logs for details.',
+        request_failed: 'Discord could not be reached. Check Pages logs and try again.'
+      }[result.webhook_error] || 'Discord did not confirm webhook delivery.';
+      showToast(`Announcement published, but ${webhookMessage}`, 'error');
     } else {
       showToast('Announcement published.');
     }

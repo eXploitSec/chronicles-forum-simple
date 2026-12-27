@@ -6,9 +6,16 @@ export async function onRequestPost({ request, env }) {
     return Response.json({ error: 'Login Discord terlebih dahulu untuk memberi reaksi.' }, { status: 401 });
   }
 
-  const { announcement_id, emoji } = await request.json();
+  let payload;
+  try {
+    payload = await request.json();
+  } catch {
+    return Response.json({ error: 'Format JSON tidak valid.' }, { status: 400 });
+  }
+
+  const { announcement_id, emoji } = payload;
   const allowed = ['🔥', '👍', '🎉'];
-  if (!announcement_id || !allowed.includes(emoji)) {
+  if (!/^[1-9]\d*$/.test(String(announcement_id || '')) || !allowed.includes(emoji)) {
     return Response.json({ error: 'Reaksi tidak valid.' }, { status: 400 });
   }
 

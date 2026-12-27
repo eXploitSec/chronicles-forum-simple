@@ -42,10 +42,23 @@ export async function onRequestPost({ request, env }) {
     return Response.json({ error: 'Akses ditolak.' }, { status: 403 });
   }
 
-  const { title, category, content, is_pinned, send_webhook } = await request.json();
-  if (!title || !content) {
-    return Response.json({ error: 'Judul dan isi wajib diisi!.' }, { status: 400 });
+  let payload;
+  try {
+    payload = await request.json();
+  } catch {
+    return Response.json({ error: 'Format JSON tidak valid.' }, { status: 400 });
   }
+
+  const { title, category, content, is_pinned, send_webhook } = payload;
+  const allowedCategories = ['Announcement', 'Server Update', 'Event', 'Maintenance'];
+  if (typeof title !== 'string' || typeof content !== 'string' ||
+      !title.trim() || !content.trim()) {
+    return Response.json({ error: 'Judul dan isi wajib diisi.' }, { status: 400 });
+  }
+  if (title.trim().length > 200 || content.trim().length > 10000) {
+    return Response.json({ error: 'Judul atau isi terlalu panjang.' }, { status: 400 });
+  }
+  const safeCategory = allowedCategories.includes(category) ? category : 'Announcement';
 
   await env.DB.prepare(
     `INSERT INTO announcements (title, category, content, is_pinned, author_id, author_name, author_avatar, author_role, role_color)
@@ -53,7 +66,7 @@ export async function onRequestPost({ request, env }) {
   )
     .bind(
       title.trim(),
-      category || 'Announcement',
+      safeCategory,
       content.trim(),
       is_pinned ? 1 : 0,
       user.id,
@@ -68,7 +81,7 @@ export async function onRequestPost({ request, env }) {
     const origin = new URL(request.url).origin;
     await sendDiscordWebhook(env.DISCORD_WEBHOOK_URL, {
       title,
-      category: category || 'Announcement',
+      category: safeCategory,
       content,
       author_name: user.username,
       author_role: user.roleName
@@ -86,7 +99,9 @@ export async function onRequestDelete({ request, env }) {
 
   const url = new URL(request.url);
   const id = url.searchParams.get('id');
-  if (!id) return Response.json({ error: 'ID tidak valid.' }, { status: 400 });
+  if (!/^[1-9]\d*$/.test(id || '')) {
+    return Response.json({ error: 'ID tidak valid.' }, { status: 400 });
+  }
 
   await env.DB.prepare('DELETE FROM announcements WHERE id = ?').bind(id).run();
   await env.DB.prepare('DELETE FROM reactions WHERE announcement_id = ?').bind(id).run();

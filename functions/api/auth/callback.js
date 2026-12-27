@@ -6,7 +6,7 @@ export async function onRequestGet({ request, env }) {
   const code = url.searchParams.get('code');
   if (!code) return Response.redirect(`${url.origin}/?error=no_code`, 302);
 
-  const tokenRes = await fetch('https://discord.com', {
+  const tokenRes = await fetch('https://discord.com/api/oauth2/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -21,15 +21,19 @@ export async function onRequestGet({ request, env }) {
   const tokenData = await tokenRes.json();
   if (!tokenData.access_token) return Response.redirect(`${url.origin}/?error=token_failed`, 302);
 
-  const userRes = await fetch('https://discord.com', {
+  const userRes = await fetch('https://discord.com/api/users/@me', {
     headers: { Authorization: `Bearer ${tokenData.access_token}` }
   });
   const discordUser = await userRes.json();
+  if (!discordUser.id) return Response.redirect(`${url.origin}/?error=user_failed`, 302);
 
   const roleInfo = await getMemberRoleInfo(discordUser.id, env);
+  const fallbackAvatarIndex = discordUser.discriminator
+    ? Number(discordUser.discriminator) % 5
+    : 0;
   const avatarUrl = discordUser.avatar
-    ? `https://discordapp.com{discordUser.id}/${discordUser.avatar}.png`
-    : 'https://discordapp.com';
+    ? `https://cdn.discordapp.com/avatars/${discordUser.id}/${discordUser.avatar}.png`
+    : `https://cdn.discordapp.com/embed/avatars/${Number.isFinite(fallbackAvatarIndex) ? fallbackAvatarIndex : 0}.png`;
 
   const sessionPayload = {
     id: discordUser.id,

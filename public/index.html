@@ -3,9 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chronicles Roleplay - Announcements & Changelogs</title>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link href="https://googleapis.com" rel="stylesheet">
+  <meta name="theme-color" content="#090a0f" />
+  <meta name="description" content="Official announcements, events, and changelogs from Chronicles Roleplay." />
+  <title>Chronicles Roleplay — Community Updates</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/liquid-glass.css" />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
@@ -18,23 +21,38 @@
   <div class="container">
     <header class="navbar smoked-glass">
       <div class="brand">
-        <img src="http://chronicles.my.id" alt="Chronicles Logo" />
+        <div class="brand-mark" aria-hidden="true">C</div>
         <div class="brand-title">
-          <h1>CHRONICLES ROLEPLAY</h1>
-          <span>Announcements & Changelogs</span>
+            <h1>CHRONICLES</h1>
+            <span>ROLEPLAY COMMUNITY</span>
         </div>
       </div>
 
       <div class="nav-actions">
-        <div class="server-pill" onclick="copyServerIP()" title="Click for Copy IP">
+        <button class="server-pill" type="button" onclick="copyServerIP()" title="Click to copy server address">
           <span class="status-dot"></span>
           <span>play.chronicles.my.id</span>
-        </div>
+        </button>
         <div id="authArea">
           <a href="/api/auth/login" class="btn-glass">Connect Discord</a>
         </div>
       </div>
     </header>
+
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="eyebrow-line"></span> THE CHRONICLES JOURNAL</span>
+        <h2 id="heroTitle">Stories, updates<br />&amp; <span>what's next.</span></h2>
+        <p>One place for the latest news from the world of Chronicles Roleplay.</p>
+      </div>
+      <div class="hero-note smoked-glass">
+        <span class="hero-note-icon" aria-hidden="true">✦</span>
+        <div>
+          <strong>Stay in the story</strong>
+          <span>Official updates from our team</span>
+        </div>
+      </div>
+    </section>
 
     <div class="toolbar">
       <div class="filter-group" id="filterGroup">
@@ -44,7 +62,10 @@
         <button class="filter-pill" data-cat="Event">Events</button>
         <button class="filter-pill" data-cat="Maintenance">Maintenance</button>
       </div>
-      <input type="text" id="searchInput" class="search-input" placeholder="Search Announcements..." />
+      <label class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search updates..." aria-label="Search updates" />
+      </label>
     </div>
 
     <!-- Feed -->
@@ -55,9 +76,13 @@
     </main>
   </div>
 
-  <div id="createModal" class="modal-backdrop">
+  <div id="createModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="smoked-glass modal-box">
-      <h2 style="margin-bottom:16px; color:var(--gold-primary);">Create Announcement</h2>
+      <div class="modal-heading">
+        <span class="eyebrow">COMMUNITY DESK</span>
+        <button type="button" class="modal-close" onclick="toggleModal(false)" aria-label="Close dialog">×</button>
+      </div>
+      <h2 id="modalTitle">Create an update</h2>
       <form id="postForm">
         <div class="form-group">
           <label>Announcement Title</label>

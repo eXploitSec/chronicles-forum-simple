@@ -1,5 +1,5 @@
 export async function getMemberRoleInfo(userId, env) {
-  const url = `https://discord.com{env.DISCORD_GUILD_ID}/members/${userId}`;
+  const url = `https://discord.com/api/v10/guilds/${env.DISCORD_GUILD_ID}/members/${userId}`;
   const res = await fetch(url, {
     headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` }
   });

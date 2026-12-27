@@ -8,5 +8,5 @@ export async function onRequestGet({ request, env }) {
     scope: 'identify guilds.members.read'
   });
 
-  return Response.redirect(`https://discord.com{params.toString()}`, 302);
+  return Response.redirect(`https://discord.com/oauth2/authorize?${params.toString()}`, 302);
 }

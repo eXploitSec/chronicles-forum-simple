@@ -10,6 +10,12 @@ async function init() {
 
 async function loadUser() {
   const res = await fetch('/api/auth/me');
+  if (!res.ok) {
+    currentUser = null;
+    document.getElementById('authArea').innerHTML =
+      '<a href="/api/auth/login" class="btn-glass">Connect Discord</a>';
+    return;
+  }
   const { user } = await res.json();
   currentUser = user;
 
@@ -38,6 +44,11 @@ async function loadUser() {
 
 async function loadAnnouncements() {
   const res = await fetch('/api/announcements');
+  if (!res.ok) {
+    document.getElementById('feedContainer').innerHTML =
+      '<div class="smoked-glass post-card" style="text-align:center; color:var(--text-muted);">Failed to load announcements.</div>';
+    return;
+  }
   const data = await res.json();
   allPosts = data.announcements || [];
   renderFeed();
@@ -59,7 +70,16 @@ function renderFeed() {
   }
 
   container.innerHTML = filtered.map(post => {
-    const dateStr = new Date(post.created_at + 'Z').toLocaleDateString('id-ID', {
+    let normalizedDate = post.created_at;
+    if (typeof normalizedDate === 'string') {
+      normalizedDate = normalizedDate.includes('T')
+        ? normalizedDate
+        : normalizedDate.replace(' ', 'T');
+      if (!/(Z|[+-]\d{2}:\d{2})$/i.test(normalizedDate)) {
+        normalizedDate += 'Z';
+      }
+    }
+    const dateStr = new Date(normalizedDate).toLocaleDateString('id-ID', {
       day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
     });
 
@@ -142,9 +162,18 @@ function copyServerIP() {
 
 function toggleModal(show) {
   document.getElementById('createModal').classList.toggle('open', show);
+  document.body.classList.toggle('modal-open', show);
 }
 
 function setupListeners() {
+  const modal = document.getElementById('createModal');
+  modal.addEventListener('click', event => {
+    if (event.target === modal) toggleModal(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') toggleModal(false);
+  });
+
   document.querySelectorAll('.filter-pill').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));

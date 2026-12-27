@@ -26,10 +26,24 @@ export async function verifySession(request, secret) {
   const [payloadStr, sig] = match[1].split('.');
   if (!payloadStr || !sig) return null;
 
-  const expectedSig = await signData(payloadStr, secret);
-  if (sig !== expectedSig) return null;
-
   try {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      'raw',
+      enc.encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    const signature = Uint8Array.from(atob(sig), char => char.charCodeAt(0));
+    const valid = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      signature,
+      enc.encode(payloadStr)
+    );
+    if (!valid) return null;
+
     return JSON.parse(decodeURIComponent(atob(payloadStr)));
   } catch {
     return null;

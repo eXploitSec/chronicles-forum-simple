@@ -34,7 +34,7 @@ export async function sendDiscordWebhook(webhookUrl, post, siteUrl) {
 
   const title = truncate(post.title, 250) || 'Announcement';
   const category = truncate(post.category, 80) || 'Announcement';
-  const content = truncate(post.content, 3500) || 'Tidak ada detail tambahan.';
+  const content = truncate(post.content, 3500) || 'No additional details provided.';
   const author = truncate(post.author_name, 100) || 'Chronicles Roleplay';
   const role = truncate(post.author_role, 100) || 'Staff';
   const portalUrl = truncate(siteUrl, 500);
@@ -54,7 +54,7 @@ export async function sendDiscordWebhook(webhookUrl, post, siteUrl) {
           },
           {
             type: 10,
-            content: `**${category}**  •  Diposting oleh ${author} — ${role}`
+            content: `**${category}**  •  Posted by ${author} — ${role}`
           },
           {
             type: 14,
@@ -73,7 +73,7 @@ export async function sendDiscordWebhook(webhookUrl, post, siteUrl) {
           {
             type: 10,
             content: portalUrl
-              ? `-# Chronicles Roleplay • [Buka portal](${portalUrl})`
+              ? `-# Chronicles Roleplay • [Visit the portal](${portalUrl})`
               : '-# Chronicles Roleplay'
           }
         ]

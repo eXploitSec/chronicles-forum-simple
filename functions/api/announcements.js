@@ -39,24 +39,24 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   const user = await verifySession(request, env.SESSION_SECRET);
   if (!user || !user.canPost) {
-    return Response.json({ error: 'Akses ditolak.' }, { status: 403 });
+    return Response.json({ error: 'Access denied.' }, { status: 403 });
   }
 
   let payload;
   try {
     payload = await request.json();
   } catch {
-    return Response.json({ error: 'Format JSON tidak valid.' }, { status: 400 });
+    return Response.json({ error: 'Invalid JSON payload.' }, { status: 400 });
   }
 
   const { title, category, content, is_pinned, send_webhook } = payload;
   const allowedCategories = ['Announcement', 'Server Update', 'Event', 'Maintenance'];
   if (typeof title !== 'string' || typeof content !== 'string' ||
       !title.trim() || !content.trim()) {
-    return Response.json({ error: 'Judul dan isi wajib diisi.' }, { status: 400 });
+    return Response.json({ error: 'Title and content are required.' }, { status: 400 });
   }
   if (title.trim().length > 200 || content.trim().length > 10000) {
-    return Response.json({ error: 'Judul atau isi terlalu panjang.' }, { status: 400 });
+    return Response.json({ error: 'Title or content exceeds the allowed length.' }, { status: 400 });
   }
   const safeCategory = allowedCategories.includes(category) ? category : 'Announcement';
 
@@ -102,13 +102,13 @@ export async function onRequestPost({ request, env }) {
 export async function onRequestDelete({ request, env }) {
   const user = await verifySession(request, env.SESSION_SECRET);
   if (!user || !user.canPost) {
-    return Response.json({ error: 'Akses ditolak.' }, { status: 403 });
+    return Response.json({ error: 'Access denied.' }, { status: 403 });
   }
 
   const url = new URL(request.url);
   const id = url.searchParams.get('id');
   if (!/^[1-9]\d*$/.test(id || '')) {
-    return Response.json({ error: 'ID tidak valid.' }, { status: 400 });
+    return Response.json({ error: 'Invalid announcement ID.' }, { status: 400 });
   }
 
   await env.DB.prepare('DELETE FROM announcements WHERE id = ?').bind(id).run();
